@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage | <%= collegeName %></title>
+<link rel="icon" href="/images/college-crest.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --dark:#2A0709; --red:#BF0716; --gold:#E2B229; --cream:#FBF8F4; --ink:#1B1614; --muted:#6E625A; --line:#E9E1D6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background-image: linear-gradient(160deg, #FBF8F4 0%, #F4E9DA 100%); background-attachment: fixed; color: var(--ink); line-height: 1.5; }
+  nav { background: linear-gradient(120deg, #5C0810 0%, #8E0510 45%, #BF0716 100%); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 3px solid var(--gold); flex-wrap: wrap; }
+  nav .brand { font-family: 'Cormorant Garamond', serif; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  nav .brand::before { content: ''; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff url('/images/college-crest.png') center / 86% no-repeat; box-shadow: 0 0 0 2px var(--gold); }
+  nav .links { display: flex; gap: 18px; flex-wrap: wrap; }
+  nav a { color: var(--gold); text-decoration: none; font-size: 13px; }
+  nav a:hover { color: #fff; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 36px 20px 64px; }
+  h1 { font-family: 'Cormorant Garamond', serif; font-size: 30px; }
+  p.sub, p.hint { color: var(--muted); font-size: 13px; margin: 4px 0 16px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+  .tabs a { text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; }
+  .tabs a.on { background: var(--dark); color: #fff; border-color: var(--dark); }
+  .flash { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+  .flash.ok { background: #E8F6EE; color: #146C43; }
+  .flash.error { background: #FDECEA; color: var(--red); }
+  .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th { background: linear-gradient(120deg, #2A0709, #5C0810); color: #fff; padding: 12px; text-align: left; font-size: 12px; }
+  td { padding: 10px 12px; border-top: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+  td.empty { color: var(--muted); text-align: center; padding: 22px; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #D9CFC1; border-radius: 5px; font: inherit; font-size: 13px; background: #fff; }
+  .narrow { width: 72px; }
+  button { background: linear-gradient(135deg, #BF0716 0%, #E8283A 100%); color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  button.quiet { background: #fff; color: var(--red); border: 1px solid #E7C2C4; }
+  form.inline { display: flex; gap: 6px; align-items: center; }
+  form.filter { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  form.filter label { font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px; }
+  form.filter select { min-width: 180px; }
+  .muted { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><%= collegeName %></div>
+  <div class="links">
+    <a href="/admin-home">Home</a>
+    <a href="/admin-dashboard">Dashboard</a>
+    <a href="/admin/fees">Fees</a>
+    <a href="/teacher-logout">Log out</a>
+  </div>
+</nav>
+<div class="container">
+  <h1>Manage records</h1>
+  <p class="sub">Signed in as <%= admin.name %>. Edit or remove subjects, branches, sections and teachers.</p>
+
+  <div class="tabs">
+    <% ['subjects','branches','sections','teachers'].forEach(function (name) { %>
+      <a class="<%= tab === name ? 'on' : '' %>" href="/admin/manage?tab=<%= name %>"><%= name.charAt(0).toUpperCase() + name.slice(1) %></a>
+    <% }) %>
+  </div>
+
+  <% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <% if (tab === 'subjects') { %>
+    <p class="hint">A subject that already has marks cannot be deleted. Those marks stay on the student record.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Subject</th><th>Branch</th><th>Year</th><th>Sem</th><th>Used by</th><th></th></tr></thead>
+        <tbody>
+          <% if (!subjects.length) { %><tr><td class="empty" colspan="6">No subjects yet. Add one from the dashboard.</td></tr><% } %>
+          <% subjects.forEach(function (s) { %>
+            <tr>
+              <td colspan="5">
+                <form class="inline" method="POST" action="/admin/manage/subject/<%= s.id %>/edit">
+                  <input name="name" value="<%= s.name %>" required>
+                  <select name="branchCode" required>
+                    <% branches.forEach(function (b) { %>
+                      <option value="<%= b.code %>" <%= b.code === s.branch_code ? 'selected' : '' %>><%= b.name %></option>
+                    <% }) %>
+                  </select>
+                  <select class="narrow" name="year">
+                    <% [1,2,3,4].forEach(function (y) { %><option value="<%= y %>" <%= Number(s.year) === y ? 'selected' : '' %>><%= y %></option><% }) %>
+                  </select>
+                  <select class="narrow" name="semester">
+                    <% [1,2].forEach(function (n) { %><option value="<%= n %>" <%= Number(s.semester) === n ? 'selected' : '' %>><%= n %></option><% }) %>
+                  </select>
+                  <button type="submit">Save</button>
+                </form>
+              </td>
+              <td>
+                <div class="muted"><%= s.marks_count %> marks · <%= s.assign_count %> classes · <%= s.slot_count %> slots</div>
+                <form method="POST" action="/admin/manage/subject/<%= s.id %>/delete" onsubmit="return confirm('Delete this subject?')">
+                  <button class="quiet" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <% if (tab === 'branches') { %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Code</th><th>Roll code</th><th>Linked</th><th></th></tr></thead>
+        <tbody>
+          <% if (!branchRows.length) { %><tr><td class="empty" colspan="5">No branches yet.</td></tr><% } %>
+          <% branchRows.forEach(function (b) { %>
+            <tr>
+              <td colspan="3">
+                <form class="inline" method="POST" action="/admin/manage/branch/<%= b.code %>/edit">
+                  <input name="name" value="<%= b.name %>" required>
+                  <input value="<%= b.code %>" disabled>
+                  <input name="rollCode" value="<%= b.roll_code || '' %>" maxlength="2" placeholder="05">
+                  <button type="submit">Save</button>
+                </form>
+              </td>
+              <td class="muted"><%= b.students %> students · <%= b.subjects %> subjects · <%= b.sections %> sections</td>
+              <td>
+                <form method="POST" action="/admin/manage/branch/<%= b.code %>/delete" onsubmit="return confirm('Delete this branch and its empty sections?')">
+                  <button class="quiet" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <% if (tab === 'sections') { %>
+    <form class="filter" method="GET" action="/admin/manage">
+      <input type="hidden" name="tab" value="sections">
+      <div>
+        <label>Branch</label>
+        <select name="branch">
+          <option value="">All branches</option>
+          <% branches.forEach(function (b) { %>
+            <option value="<%= b.code %>" <%= filter.branch === b.code ? 'selected' : '' %>><%= b.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label>Year</label>
+        <select name="year">
+          <option value="">All years</option>
+          <% [1,2,3,4].forEach(function (y) { %>
+            <option value="<%= y %>" <%= String(filter.year) === String(y) ? 'selected' : '' %>>Year <%= y %></option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit">Show</button>
+    </form>
+    <% if (hiddenSections) { %><p class="hint"><%= hiddenSections %> empty sections are hidden. Choose a branch or year to see them.</p><% } %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Section</th><th>Incharge</th><th>Students</th><th>Classes</th><th></th></tr></thead>
+        <tbody>
+          <% if (!sectionRows.length) { %><tr><td class="empty" colspan="5">No sections match this filter.</td></tr><% } %>
+          <% sectionRows.forEach(function (s) { %>
+            <tr>
+              <td><%= s.branch_name %>, Year <%= s.year %>, Section <%= s.section_name %></td>
+              <td><%= s.incharge_name || '—' %></td>
+              <td><%= s.students %></td>
+              <td><%= s.assigns %></td>
+              <td>
+                <form method="POST" action="/admin/manage/section/<%= s.id %>/delete" onsubmit="return confirm('Delete this section?')">
+                  <button class="quiet" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <% if (tab === 'teachers') { %>
+    <p class="hint">The admin account can be renamed, but it cannot be deleted or changed into a teacher.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Teacher</th><th>Classes</th><th></th></tr></thead>
+        <tbody>
+          <% if (!teachers.length) { %><tr><td class="empty" colspan="3">No teachers yet.</td></tr><% } %>
+          <% teachers.forEach(function (t) { %>
+            <tr>
+              <td>
+                <form class="inline" method="POST" action="/admin/manage/teacher/<%= t.id %>/edit">
+                  <input name="name" value="<%= t.name %>" required>
+                  <input name="email" type="email" value="<%= t.email %>" required>
+                  <% if (t.role === 'admin_head') { %>
+                    <input value="Admin" disabled>
+                  <% } else { %>
+                    <select name="role">
+                      <option value="teacher" <%= t.role === 'teacher' ? 'selected' : '' %>>Teacher</option>
+                      <option value="incharge" <%= t.role === 'incharge' ? 'selected' : '' %>>Incharge</option>
+                    </select>
+                  <% } %>
+                  <button type="submit">Save</button>
+                </form>
+              </td>
+              <td class="muted"><%= t.teaching %> subjects · incharge of <%= t.incharge_of %> · <%= t.marks_entered %> mark updates</td>
+              <td>
+                <% if (t.role !== 'admin_head') { %>
+                  <form method="POST" action="/admin/manage/teacher/<%= t.id %>/delete" onsubmit="return confirm('Delete this teacher? Their classes will have no teacher.')">
+                    <button class="quiet" type="submit">Delete</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fees | <%= collegeName %></title>
+<link rel="icon" href="/images/college-crest.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --dark:#2A0709; --red:#BF0716; --gold:#E2B229; --ink:#1B1614; --muted:#6E625A; --line:#E9E1D6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background-image: linear-gradient(160deg, #FBF8F4 0%, #F4E9DA 100%); background-attachment: fixed; color: var(--ink); line-height: 1.5; }
+  nav { background: linear-gradient(120deg, #5C0810 0%, #8E0510 45%, #BF0716 100%); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 3px solid var(--gold); flex-wrap: wrap; }
+  nav .brand { font-family: 'Cormorant Garamond', serif; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  nav .brand::before { content: ''; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff url('/images/college-crest.png') center / 86% no-repeat; box-shadow: 0 0 0 2px var(--gold); }
+  nav .links { display: flex; gap: 18px; flex-wrap: wrap; }
+  nav a { color: var(--gold); text-decoration: none; font-size: 13px; }
+  nav a:hover { color: #fff; }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-family: 'Cormorant Garamond', serif; font-size: 30px; }
+  p.sub { color: var(--muted); margin: 4px 0 18px; font-size: 14px; }
+  .error { background: #FDECEA; color: var(--red); padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+  form.stack { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: end; margin-bottom: 28px; }
+  label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 10px; border: 1px solid #D9CFC1; border-radius: 5px; font: inherit; font-size: 14px; }
+  button { background: linear-gradient(135deg, #BF0716 0%, #E8283A 100%); color: #fff; border: none; padding: 11px 16px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.quiet { background: #fff; color: var(--red); border: 1px solid #E7C2C4; padding: 7px 12px; }
+  .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th { background: linear-gradient(120deg, #2A0709, #5C0810); color: #fff; padding: 12px; text-align: left; font-size: 12px; }
+  td { padding: 10px 12px; border-top: 1px solid var(--line); font-size: 14px; }
+  td.empty { text-align: center; color: var(--muted); padding: 22px; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><%= collegeName %></div>
+  <div class="links">
+    <a href="/admin-home">Home</a>
+    <a href="/admin-dashboard">Dashboard</a>
+    <a href="/admin/manage">Manage</a>
+    <a href="/teacher-logout">Log out</a>
+  </div>
+</nav>
+<div class="container">
+  <h1>Student fees</h1>
+  <p class="sub">Signed in as <%= admin.name %>. Students see these amounts on their Fees page.</p>
+  <% if (error) { %><div class="error"><%= error %></div><% } %>
+
+  <form class="stack" method="POST" action="/admin/fees">
+    <div>
+      <label>Student</label>
+      <select name="studentId" required>
+        <option value="" disabled selected>Choose a student</option>
+        <% students.forEach(function (s) { %>
+          <option value="<%= s.university_id %>"><%= s.name %> (<%= s.university_id %>)</option>
+        <% }) %>
+      </select>
+    </div>
+    <div>
+      <label>What it is for</label>
+      <input name="title" required placeholder="Tuition, exam fee, bus">
+    </div>
+    <div>
+      <label>Amount (₹)</label>
+      <input name="amount" type="number" min="0" step="0.01" required>
+    </div>
+    <div>
+      <label>Already paid (₹)</label>
+      <input name="paid" type="number" min="0" step="0.01" value="0">
+    </div>
+    <div>
+      <label>Due date</label>
+      <input name="dueDate" type="date">
+    </div>
+    <div><button type="submit">Add fee</button></div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Student</th><th>Item</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due</th><th></th></tr></thead>
+      <tbody>
+        <% if (!fees.length) { %><tr><td class="empty" colspan="7">No fees recorded yet.</td></tr><% } %>
+        <% fees.forEach(function (f) { %>
+          <tr>
+            <td><%= f.student_name %><br><span style="color:var(--muted);font-size:12px;"><%= f.student_id %></span></td>
+            <td><%= f.title %></td>
+            <td><%= f.amount %></td>
+            <td><%= f.paid %></td>
+            <td><%= (Number(f.amount) || 0) - (Number(f.paid) || 0) %></td>
+            <td><%= f.due_date || '—' %></td>
+            <td>
+              <form method="POST" action="/admin/fees/<%= f.id %>/delete" onsubmit="return confirm('Remove this fee record?')">
+                <button class="quiet" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

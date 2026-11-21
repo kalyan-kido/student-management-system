@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fees — <%= collegeName %></title>
+<link rel="icon" href="/images/college-crest.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --dark:#2A0709; --red:#BF0716; --gold:#E2B229; --cream:#FBF8F4; --ink:#1B1614; --muted:#6E625A; --line:#E9E1D6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background-image: linear-gradient(160deg, #FBF8F4 0%, #F4E9DA 100%); background-attachment: fixed; color: var(--ink); }
+  nav { background: linear-gradient(120deg, #5C0810 0%, #8E0510 45%, #BF0716 100%); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 14px 28px; border-bottom: 3px solid var(--gold); }
+  nav div { display: flex; align-items: center; gap: 10px; font-family: 'Cormorant Garamond', serif; }
+  nav div::before { content: ''; width: 36px; height: 36px; border-radius: 50%; background: #fff url('/images/college-crest.png') center / 86% no-repeat; box-shadow: 0 0 0 2px var(--gold); }
+  nav a { color: #fff; text-decoration: none; font-size: 13px; }
+  .container { max-width: 860px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-family: 'Cormorant Garamond', serif; font-size: 30px; margin-bottom: 8px; }
+  .back-link { display: inline-block; margin-bottom: 20px; color: var(--muted); text-decoration: none; font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 18px 0 24px; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .stat span { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  .stat strong { font-family: 'Cormorant Garamond', serif; font-size: 28px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th { background: linear-gradient(120deg, #2A0709, #5C0810); color: #fff; padding: 12px; text-align: left; font-size: 12px; }
+  td { padding: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+  .due { color: var(--red); font-weight: 700; }
+  .clear { color: #146C43; font-weight: 700; }
+  .empty-box { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 30px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<%
+  function rupees(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+  var total = 0, paid = 0;
+  fees.forEach(function (f) { total += Number(f.amount) || 0; paid += Number(f.paid) || 0; });
+  var balance = total - paid;
+%>
+<nav><div><%= collegeName %></div><a href="/logout">Log Out</a></nav>
+<div class="container">
+  <a href="/dashboard" class="back-link">&larr; Back to Dashboard</a>
+  <h1>Fees</h1>
+  <p style="color:var(--muted);font-size:14px;">Amounts recorded for <%= student.name %>.</p>
+  <div class="stats">
+    <div class="stat"><span>Total</span><strong><%= rupees(total) %></strong></div>
+    <div class="stat"><span>Paid</span><strong><%= rupees(paid) %></strong></div>
+    <div class="stat"><span>Balance</span><strong class="<%= balance > 0 ? 'due' : 'clear' %>"><%= rupees(balance) %></strong></div>
+  </div>
+  <% if (!fees.length) { %>
+    <div class="empty-box">No fee records yet. The office adds them from the admin fees page.</div>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Item</th><th>Due date</th><th>Amount</th><th>Paid</th><th>Balance</th></tr></thead>
+      <tbody>
+        <% fees.forEach(function (f) {
+             var left = (Number(f.amount) || 0) - (Number(f.paid) || 0);
+        %>
+          <tr>
+            <td><%= f.title %></td>
+            <td><%= f.due_date || '—' %></td>
+            <td><%= rupees(f.amount) %></td>
+            <td><%= rupees(f.paid) %></td>
+            <td class="<%= left > 0 ? 'due' : 'clear' %>"><%= rupees(left) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+</body>
+</html>

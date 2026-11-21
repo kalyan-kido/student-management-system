@@ -130,12 +130,27 @@ db.exec(`
     message TEXT,
     date_posted TEXT DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS fees (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    amount REAL NOT NULL,
+    paid REAL DEFAULT 0,
+    due_date TEXT,
+    FOREIGN KEY (student_id) REFERENCES students(university_id)
+  );
 `);
 
 // Add semester to subjects (1 or 2 within the year) if it is missing
 const subjectColumns = db.prepare('PRAGMA table_info(subjects)').all();
 if (!subjectColumns.some(c => c.name === 'semester')) {
   db.exec('ALTER TABLE subjects ADD COLUMN semester INTEGER DEFAULT 1');
+}
+
+const branchColumns = db.prepare('PRAGMA table_info(branches)').all();
+if (!branchColumns.some(c => c.name === 'roll_code')) {
+  db.exec('ALTER TABLE branches ADD COLUMN roll_code TEXT');
 }
 console.log('Database and all tables ready.');
 

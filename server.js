@@ -39,6 +39,12 @@ require('./adminHome')(app, {
   parseId: require('./idParser')
 });
 
+require('./manage')(app, {
+  db: db,
+  COLLEGE_NAME: COLLEGE_NAME,
+  requireAdmin: (req, res, next) => requireAdmin(req, res, next)
+});
+
 // ---------- Landing page ----------
 app.get('/', (req, res) => {
   res.render('landing', {
@@ -193,15 +199,17 @@ app.get('/teacher/marks/:sectionId/:subjectId', (req, res) => {
   }
 
   const subject = db.prepare('SELECT * FROM subjects WHERE id = ?').get(subjectId);
+  if (!subject) return res.status(404).send('Subject not found.');
+  const semester = Number(subject.semester) || 1;
   const students = db.prepare('SELECT university_id, name FROM students WHERE section_id = ?').all(sectionId);
-  const existingMarks = db.prepare('SELECT student_id, score, max_score FROM marks WHERE subject_id = ? AND semester = ?').all(subjectId, 1);
+  const existingMarks = db.prepare('SELECT student_id, score, max_score FROM marks WHERE subject_id = ? AND semester = ?').all(subjectId, semester);
 
   const marksMap = {};
   existingMarks.forEach(m => marksMap[m.student_id] = m);
 
   res.render('teacherMarks', {
     collegeName: COLLEGE_NAME,
-    section, subject, students, marksMap, sectionId, subjectId
+    section, subject, students, marksMap, sectionId, subjectId, semester
   });
 });
 
@@ -218,6 +226,10 @@ app.post('/teacher/marks/:sectionId/:subjectId', (req, res) => {
     return res.status(403).send('Not authorized.');
   }
 
+  const subject = db.prepare('SELECT semester FROM subjects WHERE id = ?').get(subjectId);
+  if (!subject) return res.status(404).send('Subject not found.');
+  const semester = Number(subject.semester) || 1;
+
   const body = req.body;
 
   Object.keys(body).forEach(key => {
@@ -230,12 +242,12 @@ app.post('/teacher/marks/:sectionId/:subjectId', (req, res) => {
 
     const grade = calculateGrade(parseFloat(score), parseFloat(maxScore));
 
-    const existing = db.prepare('SELECT id FROM marks WHERE student_id=? AND subject_id=? AND semester=?').get(studentId, subjectId, 1);
+    const existing = db.prepare('SELECT id FROM marks WHERE student_id=? AND subject_id=? AND semester=?').get(studentId, subjectId, semester);
 
     if (existing) {
       db.prepare('UPDATE marks SET score=?, max_score=?, grade=?, updated_by=? WHERE id=?').run(score, maxScore, grade, teacherId, existing.id);
     } else {
-      db.prepare('INSERT INTO marks (student_id, subject_id, semester, score, max_score, grade, updated_by) VALUES (?,?,?,?,?,?,?)').run(studentId, subjectId, 1, score, maxScore, grade, teacherId);
+      db.prepare('INSERT INTO marks (student_id, subject_id, semester, score, max_score, grade, updated_by) VALUES (?,?,?,?,?,?,?)').run(studentId, subjectId, semester, score, maxScore, grade, teacherId);
     }
   });
 
@@ -511,53 +523,6 @@ app.get('/achievements', (req, res) => {
   });
 });
 
-// ---------- Activities (teacher side) ----------
-app.get('/teacher/activities', (req, res) => {
-  if (!req.session.teacher) return res.redirect('/teacher-login');
-
-  const students = db.prepare(`SELECT university_id, name FROM students ORDER BY name`).all();
-  const activities = db.prepare(`
-    SELECT activities.*, students.name AS student_name
-    FROM activities
-    JOIN students ON activities.student_id = students.university_id
-    ORDER BY activities.date DESC
-  `).all();
-
-  res.render('teacherActivities', {
-    collegeName: COLLEGE_NAME,
-    teacher: req.session.teacher,
-    students,
-    activities
-  });
-});
-
-app.post('/teacher/activities/add', (req, res) => {
-  if (!req.session.teacher) return res.redirect('/teacher-login');
-
-  const { studentId, title, description, date } = req.body;
-
-  db.prepare(`
-    INSERT INTO activities (student_id, title, description, date)
-    VALUES (?, ?, ?, ?)
-  `).run(studentId, title, description, date);
-
-  res.redirect('/teacher/activities');
-});
-
-// ---------- Activities (student side) ----------
-app.get('/activities', (req, res) => {
-  if (!req.session.student) return res.redirect('/login');
-
-  const activities = db.prepare(`
-    SELECT * FROM activities WHERE student_id = ? ORDER BY date DESC
-  `).all(req.session.student.universityId);
-
-  res.render('activities', {
-    collegeName: COLLEGE_NAME,
-    student: req.session.student,
-    activities
-  });
-});
 // ---------- Add Teacher (admin) ----------
 app.get('/admin/add-teacher', requireAdmin, (req, res) => {
   res.render('adminAddTeacher', {
@@ -676,59 +641,77 @@ app.get('/activities', (req, res) => {
     activities
   });
 });
-// ---------- Activities (teacher side) ----------
-app.get('/teacher/activities', (req, res) => {
-  if (!req.session.teacher) return res.redirect('/teacher-login');
 
-  const sections = db.prepare(`
-    SELECT sections.id, sections.section_name, sections.year, branches.name AS branch_name
-    FROM sections
-    JOIN branches ON sections.branch_code = branches.code
-  `).all();
+// ---------- Fees ----------
+function feePages(error) {
+  return {
+    students: db.prepare('SELECT university_id, name FROM students ORDER BY name').all(),
+    fees: db.prepare(`
+      SELECT fees.*, students.name AS student_name
+      FROM fees
+      JOIN students ON fees.student_id = students.university_id
+      ORDER BY fees.id DESC
+    `).all(),
+    error: error
+  };
+}
 
-  const activities = db.prepare(`
-    SELECT activities.*, sections.section_name, sections.year, branches.name AS branch_name
-    FROM activities
-    JOIN sections ON activities.section_id = sections.id
-    JOIN branches ON sections.branch_code = branches.code
-    ORDER BY activities.date DESC
-  `).all();
-
-  res.render('teacherActivities', {
-    collegeName: COLLEGE_NAME,
-    teacher: req.session.teacher,
-    sections,
-    activities
-  });
-});
-
-app.post('/teacher/activities/add', (req, res) => {
-  if (!req.session.teacher) return res.redirect('/teacher-login');
-
-  const { sectionId, title, description, date } = req.body;
-
-  db.prepare(`
-    INSERT INTO activities (section_id, title, description, date)
-    VALUES (?, ?, ?, ?)
-  `).run(sectionId, title, description, date);
-
-  res.redirect('/teacher/activities');
-});
-
-// ---------- Activities (student side) ----------
-app.get('/activities', (req, res) => {
+app.get('/fees', (req, res) => {
   if (!req.session.student) return res.redirect('/login');
 
-  const activities = db.prepare(`
-    SELECT * FROM activities WHERE section_id = ? ORDER BY date DESC
-  `).all(req.session.student.sectionId);
+  const fees = db.prepare(`
+    SELECT id, title, amount, paid, due_date
+    FROM fees
+    WHERE student_id = ?
+    ORDER BY due_date IS NULL, due_date, id
+  `).all(req.session.student.universityId);
 
-  res.render('activities', {
+  res.render('fees', {
     collegeName: COLLEGE_NAME,
     student: req.session.student,
-    activities
+    fees: fees
   });
 });
+
+app.get('/admin/fees', requireAdmin, (req, res) => {
+  res.render('adminFees', Object.assign({
+    collegeName: COLLEGE_NAME,
+    admin: req.session.teacher
+  }, feePages(null)));
+});
+
+app.post('/admin/fees', requireAdmin, (req, res) => {
+  const studentId = String(req.body.studentId || '').trim();
+  const title = String(req.body.title || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const amount = Number(req.body.amount);
+  const paid = req.body.paid === '' || req.body.paid === undefined ? 0 : Number(req.body.paid);
+  const dueDate = req.body.dueDate || null;
+
+  const fail = (message) => res.render('adminFees', Object.assign({
+    collegeName: COLLEGE_NAME,
+    admin: req.session.teacher
+  }, feePages(message)));
+
+  if (!db.prepare('SELECT university_id FROM students WHERE university_id = ?').get(studentId)) {
+    return fail('Choose a student.');
+  }
+  if (!title) return fail('Enter what this payment is for.');
+  if (!Number.isFinite(amount) || amount < 0) return fail('The amount must be zero or more.');
+  if (!Number.isFinite(paid) || paid < 0 || paid > amount) return fail('Paid must be between 0 and the amount due.');
+
+  db.prepare(`
+    INSERT INTO fees (student_id, title, amount, paid, due_date)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(studentId, title, amount, paid, dueDate);
+
+  res.redirect('/admin/fees');
+});
+
+app.post('/admin/fees/:id/delete', requireAdmin, (req, res) => {
+  db.prepare('DELETE FROM fees WHERE id = ?').run(req.params.id);
+  res.redirect('/admin/fees');
+});
+
 app.get('/dashboard', (req, res) => {
   res.locals.parseId = require('./idParser');
   if (!req.session.student) {

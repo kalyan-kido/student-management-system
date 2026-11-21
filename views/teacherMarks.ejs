@@ -74,7 +74,7 @@ tbody tr:hover { background-color: rgba(191,7,22,0.05); }
 </nav>
 <div class="container">
   <h1><%= subject.name %></h1>
-  <p class="sub">Section <%= section.section_name %> · Year <%= section.year %> · Semester 1</p>
+  <p class="sub">Section <%= section.section_name %> · Year <%= section.year %> · Semester <%= semester %></p>
 
   <form method="POST" action="/teacher/marks/<%= sectionId %>/<%= subjectId %>">
     <table>
