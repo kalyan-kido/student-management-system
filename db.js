@@ -152,6 +152,14 @@ const branchColumns = db.prepare('PRAGMA table_info(branches)').all();
 if (!branchColumns.some(c => c.name === 'roll_code')) {
   db.exec('ALTER TABLE branches ADD COLUMN roll_code TEXT');
 }
+
+// Additive ERP schema extensions (safe, preserves existing data)
+try {
+  require('./erp-schema')(db);
+} catch (e) {
+  console.error('ERP schema init failed:', e.message);
+}
+
 console.log('Database and all tables ready.');
 
 module.exports = db;

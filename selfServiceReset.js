@@ -105,6 +105,22 @@ module.exports = function (app, deps) {
     }
 
     const account = findAccount(type, ident);
+
+    // Cross-check: block student emails on the teacher reset page and vice versa
+    if (!account) {
+      const oppositeType = type === 'teacher' ? 'student' : 'teacher';
+      const opposite = findAccount(oppositeType, ident);
+      if (opposite) {
+        const otherPortal = type === 'teacher' ? 'Student' : 'Faculty';
+        return res.render('forgotPassword', {
+          collegeName: COLLEGE_NAME, type: type, sent: false,
+          error: 'This email belongs to a ' + (type === 'teacher' ? 'student' : 'faculty member') +
+                 ', not a ' + (type === 'teacher' ? 'faculty member' : 'student') +
+                 '. Please use the ' + otherPortal + ' Forgot Password page to reset your password.'
+        });
+      }
+    }
+
     if (account && account.email) {
       const since = new Date(Date.now() - 3600000).toISOString();
       const recent = db.prepare('SELECT COUNT(*) AS c FROM password_resets WHERE account_type = ? AND account_key = ? AND created_at >= ?')

@@ -102,9 +102,29 @@ module.exports = function (app, deps) {
     if (type === 'student') {
       const s = db.prepare('SELECT university_id FROM students WHERE lower(email) = lower(?) OR upper(university_id) = upper(?)').get(ident, ident);
       if (s) key = s.university_id;
+      // Cross-check: if the identifier matches a TEACHER but not a student, block it
+      if (!key) {
+        const t = db.prepare('SELECT id FROM teachers WHERE lower(email) = lower(?)').get(ident);
+        if (t) {
+          return res.render('forgotPassword', {
+            collegeName: COLLEGE_NAME, type: type, sent: false,
+            error: 'This email belongs to a faculty member, not a student. Please use the Faculty Forgot Password page to reset your password.'
+          });
+        }
+      }
     } else {
       const t = db.prepare('SELECT id FROM teachers WHERE lower(email) = lower(?)').get(ident);
       if (t) key = String(t.id);
+      // Cross-check: if the identifier matches a STUDENT but not a teacher, block it
+      if (!key) {
+        const s = db.prepare('SELECT university_id FROM students WHERE lower(email) = lower(?) OR upper(university_id) = upper(?)').get(ident, ident);
+        if (s) {
+          return res.render('forgotPassword', {
+            collegeName: COLLEGE_NAME, type: type, sent: false,
+            error: 'This email belongs to a student, not a faculty member. Please use the Student Forgot Password page to reset your password.'
+          });
+        }
+      }
     }
 
     if (key) {

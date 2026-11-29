@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications - <%= collegeName %></title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f4f6fb; color: #222; }
+    .nav { background: #7a0c0c; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .nav a { color: #fff; text-decoration: none; margin-left: 14px; font-size: 14px; }
+    .wrap { max-width: 900px; margin: 28px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    h1 { font-size: 24px; margin-bottom: 6px; }
+    .muted { color: #666; font-size: 14px; margin-bottom: 18px; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid #eee; }
+    .row:last-child { border-bottom: 0; }
+    .title { font-weight: 700; font-size: 14px; }
+    .msg { color: #444; font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
+    .meta { color: #777; font-size: 12px; margin-top: 4px; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fde8e8; color: #8a1010; margin-left: 8px; }
+    .btn { background: #7a0c0c; color: #fff; border: 0; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .btn.secondary { background: #eee; color: #333; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .empty { padding: 24px 0; color: #666; }
+    form.inline { display: inline; }
+  </style>
+</head>
+<body>
+  <div class="nav">
+    <div><strong><%= collegeName %></strong></div>
+    <div>
+      <a href="javascript:history.back()">Back</a>
+      <a href="/logout">Logout</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <h1>Notifications <% if (unread > 0) { %><span class="badge"><%= unread %> unread</span><% } %></h1>
+          <div class="muted">Updates and alerts for your account.</div>
+        </div>
+        <% if (items.length > 0) { %>
+          <form class="inline" method="POST" action="/notifications/read-all"><button class="btn secondary" type="submit">Mark all read</button></form>
+        <% } %>
+      </div>
+
+      <% if (items.length === 0) { %>
+        <div class="empty">No notifications yet.</div>
+      <% } else { %>
+        <% items.forEach(n => { %>
+          <div class="row">
+            <div>
+              <div class="title"><%= n.title %> <% if (!n.is_read) { %><span class="badge">New</span><% } %></div>
+              <% if (n.message) { %><div class="msg"><%= n.message %></div><% } %>
+              <div class="meta"><%= n.created_at %><% if (n.type) { %> · <%= n.type %><% } %></div>
+            </div>
+            <div class="actions">
+              <% if (n.link) { %><a class="btn secondary" href="<%= n.link %>">Open</a><% } %>
+              <% if (!n.is_read) { %>
+                <form class="inline" method="POST" action="/notifications/<%= n.id %>/read"><button class="btn" type="submit">Mark read</button></form>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+</body>
+</html>

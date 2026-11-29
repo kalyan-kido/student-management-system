@@ -1,9 +1,18 @@
+require('./mailer'); // reads the .env file first (mailer.js loads it when required)
+const SESSION_SECRET = process.env.SESSION_SECRET;
+if (!SESSION_SECRET) {
+  console.error('SESSION_SECRET is missing. Add it to the .env file (or the hosting settings) and start again.');
+  process.exit(1);
+}
 const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
 const db = require('./db');
 const parseUniversityId = require('./idParser');
 const calculateGrade = require('./gradeHelper');
+const rbac = require('./lib/rbac');
+const activityLog = require('./lib/activity')(db);
+const notify = require('./lib/notify')(db);
 
 const app = express();
 app.locals.parseId = require('./idParser');
@@ -16,7 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
 app.use(session({
-  secret: 'change-this-to-something-random-later',
+  secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false
 }));
@@ -32,6 +41,17 @@ require('./passwordRoutes')(app, {
 
 require('./forcePasswordChange')(app, db);
 
+// ERP helpers available to all routes/views
+app.use((req, res, next) => {
+  req.actor = rbac.getActor(req);
+  req.logActivity = (action, entityType, entityId, details) =>
+    activityLog.log({ actor: req.actor, action, entityType, entityId, details });
+  req.notify = notify.send;
+  res.locals.actor = req.actor;
+  res.locals.unreadNotifications = req.actor ? notify.unreadCount(req.actor.role, req.actor.id) : 0;
+  next();
+});
+
 require('./adminHome')(app, {
   db: db,
   COLLEGE_NAME: COLLEGE_NAME,
@@ -44,6 +64,8 @@ require('./manage')(app, {
   COLLEGE_NAME: COLLEGE_NAME,
   requireAdmin: (req, res, next) => requireAdmin(req, res, next)
 });
+
+require('./routes-notifications')(app, { db, COLLEGE_NAME, notify, rbac });
 
 // ---------- Landing page ----------
 app.get('/', (req, res) => {
@@ -64,6 +86,14 @@ app.post('/login', async (req, res) => {
   const student = db.prepare('SELECT * FROM students WHERE email = ?').get(email);
 
   if (!student) {
+    // Check if this is actually a teacher/faculty email
+    const teacher = db.prepare('SELECT id FROM teachers WHERE lower(email) = lower(?)').get(email);
+    if (teacher) {
+      return res.render('login', {
+        collegeName: COLLEGE_NAME,
+        error: 'This email belongs to a faculty member. Please use the Faculty Login to access the faculty portal.'
+      });
+    }
     return res.render('login', {
       collegeName: COLLEGE_NAME,
       error: 'Incorrect email or password.'
@@ -129,6 +159,14 @@ app.post('/teacher-login', async (req, res) => {
   const teacher = db.prepare('SELECT * FROM teachers WHERE email = ?').get(email);
 
   if (!teacher) {
+    // Check if this is actually a student email
+    const student = db.prepare('SELECT university_id FROM students WHERE lower(email) = lower(?)').get(email);
+    if (student) {
+      return res.render('teacherLogin', {
+        collegeName: COLLEGE_NAME,
+        error: 'This email belongs to a student, not a faculty member. Please use the Student Login to access the student portal.'
+      });
+    }
     return res.render('teacherLogin', {
       collegeName: COLLEGE_NAME,
       error: 'Incorrect email or password.'
