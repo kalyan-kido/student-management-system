@@ -1,5 +1,7 @@
 const Database = require('better-sqlite3');
-const db = new Database('school.db');
+const path = require('path');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'school.db');
+const db = new Database(DB_PATH);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS branches (

@@ -1,0 +1,98 @@
+</main>
+</div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var sidebar = document.getElementById('sidebar');
+  var scrim = document.getElementById('scrim');
+  var menuBtn = document.getElementById('menuBtn');
+
+  function setMenu(open) {
+    if (!sidebar) return;
+    sidebar.classList.toggle('is-open', open);
+    if (scrim) { scrim.hidden = !open; scrim.classList.toggle('is-open', open); }
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.classList.toggle('is-locked', open);
+  }
+  if (menuBtn) menuBtn.addEventListener('click', function () {
+    setMenu(!sidebar.classList.contains('is-open'));
+  });
+  if (scrim) scrim.addEventListener('click', function () { setMenu(false); });
+
+  // Theme
+  var themeBtn = document.getElementById('themeBtn');
+  function syncThemeIcon() {
+    if (!themeBtn) return;
+    var dark = root.dataset.theme === 'dark';
+    themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    themeBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  }
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('cs-theme', next); } catch (e) {}
+    syncThemeIcon();
+  });
+  syncThemeIcon();
+
+  // Command palette style jump search
+  var box = document.getElementById('searchBox');
+  var input = document.getElementById('searchInput');
+  var panel = document.getElementById('searchPanel');
+  if (box && input && panel) {
+    var hits = Array.prototype.slice.call(panel.querySelectorAll('.search-hit'));
+    var empty = panel.querySelector('.search-empty');
+    var current = -1;
+
+    function open() { panel.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    function close() { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); current = -1; hits.forEach(function (h) { h.classList.remove('is-current'); }); }
+    function filter() {
+      var q = input.value.trim().toLowerCase();
+      var shown = 0;
+      hits.forEach(function (hit) {
+        var hay = (hit.dataset.keywords + ' ' + hit.textContent).toLowerCase();
+        var match = !q || hay.indexOf(q) !== -1;
+        hit.hidden = !match;
+        if (match) shown++;
+      });
+      if (empty) empty.hidden = shown !== 0;
+      open();
+    }
+    function move(step) {
+      var visible = hits.filter(function (h) { return !h.hidden; });
+      if (!visible.length) return;
+      current = (current + step + visible.length) % visible.length;
+      hits.forEach(function (h) { h.classList.remove('is-current'); });
+      visible[current].classList.add('is-current');
+      visible[current].scrollIntoView({ block: 'nearest' });
+    }
+
+    input.addEventListener('focus', function () { filter(); });
+    input.addEventListener('input', function () { current = -1; filter(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter') {
+        var visible = hits.filter(function (h) { return !h.hidden; });
+        var target = current >= 0 ? visible[current] : visible[0];
+        if (target) { e.preventDefault(); window.location.href = target.getAttribute('href'); }
+      } else if (e.key === 'Escape') { input.blur(); close(); }
+    });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === '/' && document.activeElement !== input && !/input|textarea|select/i.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+  }
+
+  // Animate meters once they are in view
+})();
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ const notify = require('./lib/notify')(db);
 
 const app = express();
 app.locals.parseId = require('./idParser');
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const COLLEGE_NAME = 'Avanthi Institute of Engineering & Technology';
 
 app.set('view engine', 'ejs');
@@ -24,10 +24,17 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
+if (process.env.NODE_ENV === 'production') { app.set('trust proxy', 1); }
 app.use(session({
   secret: SESSION_SECRET,
   resave: false,
-  saveUninitialized: false
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 8 * 60 * 60 * 1000
+  }
 }));
 
 require('./selfServiceReset')(app, { db: db, bcrypt: bcrypt, COLLEGE_NAME: COLLEGE_NAME });

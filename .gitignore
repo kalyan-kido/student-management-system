@@ -17,3 +17,7 @@ motion_backup
 password_backup
 
 *_pwbackup.ejs
+
+*.csv
+signatures/
+make-signatures.ps1

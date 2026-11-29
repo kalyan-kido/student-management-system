@@ -1,0 +1,79 @@
+<div class="topbar">
+  <div class="topbar__left">
+    <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="crumbs">
+      <span>CampusSphere</span>
+      <span class="sep">/</span>
+      <strong><%= typeof pageTitle !== 'undefined' ? pageTitle : 'Dashboard' %></strong>
+    </div>
+  </div>
+
+  <div class="topbar__right">
+    <div class="search" id="searchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="searchInput" placeholder="Search or jump to…" autocomplete="off" aria-label="Search or jump to a page" aria-expanded="false" aria-controls="searchPanel">
+      <kbd class="search-kbd">/</kbd>
+      <div class="search-panel" id="searchPanel" role="listbox" hidden>
+        <a class="search-hit" role="option" href="/admin-home" data-keywords="home command center overview dashboard start">
+          <span class="search-hit__title">Command center</span>
+          <span class="search-hit__hint">Overview &amp; alerts</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin-dashboard" data-keywords="students list assign sections section">
+          <span class="search-hit__title">Students</span>
+          <span class="search-hit__hint">Assign sections &amp; view records</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/manage?tab=teachers" data-keywords="faculty teachers staff incharge">
+          <span class="search-hit__title">Faculty</span>
+          <span class="search-hit__hint">Manage teaching staff</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/add-student" data-keywords="add new student admission enroll">
+          <span class="search-hit__title">Add student</span>
+          <span class="search-hit__hint">New admission</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/add-teacher" data-keywords="add new teacher faculty staff">
+          <span class="search-hit__title">Add faculty</span>
+          <span class="search-hit__hint">New staff account</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/manage?tab=subjects" data-keywords="subjects courses syllabus">
+          <span class="search-hit__title">Subjects</span>
+          <span class="search-hit__hint">Courses &amp; assignments</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/manage?tab=branches" data-keywords="branches departments streams">
+          <span class="search-hit__title">Branches</span>
+          <span class="search-hit__hint">Departments &amp; roll codes</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/manage?tab=sections" data-keywords="sections classes year">
+          <span class="search-hit__title">Sections</span>
+          <span class="search-hit__hint">Classes &amp; incharges</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/fees" data-keywords="fees payments receipts money invoices">
+          <span class="search-hit__title">Fees &amp; receipts</span>
+          <span class="search-hit__hint">Collections &amp; invoices</span>
+        </a>
+        <a class="search-hit" role="option" href="/admin/password-requests" data-keywords="password reset requests accounts">
+          <span class="search-hit__title">Password requests</span>
+          <span class="search-hit__hint">Approve account resets</span>
+        </a>
+        <a class="search-hit" role="option" href="/notifications" data-keywords="notifications alerts inbox">
+          <span class="search-hit__title">Notifications</span>
+          <span class="search-hit__hint">Your inbox</span>
+        </a>
+        <p class="search-empty" hidden>No matches. Try “students”, “fees” or “sections”.</p>
+      </div>
+    </div>
+
+    <a class="icon-btn" href="/notifications" aria-label="Notifications" title="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <% if (typeof unreadNotifications !== 'undefined' && unreadNotifications > 0) { %>
+        <span class="badge-dot"><%= unreadNotifications > 9 ? '9+' : unreadNotifications %></span>
+      <% } %>
+    </a>
+
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</div>
