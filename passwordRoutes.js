@@ -175,7 +175,7 @@ module.exports = function (app, deps) {
     delete req.session.mustChange;
 
     if (kind === 'teacher') {
-      return res.redirect(req.session.teacher.role === 'admin_head' ? '/admin-dashboard' : '/teacher-dashboard');
+      return res.redirect(req.session.teacher.role === 'admin_head' ? '/admin-home' : '/teacher-dashboard');
     }
     res.redirect('/dashboard');
   });

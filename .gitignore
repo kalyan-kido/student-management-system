@@ -21,3 +21,5 @@ password_backup
 *.csv
 signatures/
 make-signatures.ps1
+
+*.enc

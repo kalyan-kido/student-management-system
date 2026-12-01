@@ -74,6 +74,12 @@ require('./manage')(app, {
 
 require('./routes-notifications')(app, { db, COLLEGE_NAME, notify, rbac });
 
+require('./routes-preview')(app, {
+  db: db,
+  COLLEGE_NAME: COLLEGE_NAME,
+  requireAdmin: (req, res, next) => requireAdmin(req, res, next)
+});
+
 // ---------- Landing page ----------
 app.get('/', (req, res) => {
   res.render('landing', {
@@ -160,7 +166,13 @@ app.get('/teacher-login', (req, res) => {
   res.render('teacherLogin', { collegeName: COLLEGE_NAME, error: null });
 });
 
-app.post('/teacher-login', async (req, res) => {
+app.get('/admin-login', (req, res) => {
+  res.render('adminLogin', { collegeName: COLLEGE_NAME, error: null });
+});
+
+app.post(['/teacher-login', '/admin-login'], async (req, res) => {
+  const door = req.path === '/admin-login' ? 'admin' : 'faculty';
+  const loginView = door === 'admin' ? 'adminLogin' : 'teacherLogin';
   const { email, password } = req.body;
 
   const teacher = db.prepare('SELECT * FROM teachers WHERE email = ?').get(email);
@@ -169,12 +181,12 @@ app.post('/teacher-login', async (req, res) => {
     // Check if this is actually a student email
     const student = db.prepare('SELECT university_id FROM students WHERE lower(email) = lower(?)').get(email);
     if (student) {
-      return res.render('teacherLogin', {
+      return res.render(loginView, {
         collegeName: COLLEGE_NAME,
         error: 'This email belongs to a student, not a faculty member. Please use the Student Login to access the student portal.'
       });
     }
-    return res.render('teacherLogin', {
+    return res.render(loginView, {
       collegeName: COLLEGE_NAME,
       error: 'Incorrect email or password.'
     });
@@ -183,12 +195,18 @@ app.post('/teacher-login', async (req, res) => {
   const passwordMatches = await bcrypt.compare(password, teacher.password);
 
   if (!passwordMatches) {
-    return res.render('teacherLogin', {
+    return res.render(loginView, {
       collegeName: COLLEGE_NAME,
       error: 'Incorrect email or password.'
     });
   }
 
+  if (door === 'admin' && teacher.role !== 'admin_head') {
+    return res.render(loginView, { collegeName: COLLEGE_NAME, error: 'This login is for the administrator only. Faculty, please use the Faculty Login.' });
+  }
+  if (door === 'faculty' && teacher.role === 'admin_head') {
+    return res.render(loginView, { collegeName: COLLEGE_NAME, error: 'Administrator, please use the Admin Login page.' });
+  }
   req.session.teacher = {
     id: teacher.id,
     name: teacher.name,
@@ -196,7 +214,7 @@ app.post('/teacher-login', async (req, res) => {
   };
 
   if (teacher.role === 'admin_head') {
-    return res.redirect('/admin-dashboard');
+    return res.redirect('/admin-home');
   }
 
   res.redirect('/teacher-dashboard');
@@ -301,10 +319,12 @@ app.post('/teacher/marks/:sectionId/:subjectId', (req, res) => {
 
 // ---------- Admin ----------
 function requireAdmin(req, res, next) {
-  if (!req.session.teacher || req.session.teacher.role !== 'admin_head') {
-    return res.redirect('/teacher-login');
+  const staff = req.session && req.session.teacher;
+  if (staff && staff.role === 'admin_head') return next();
+  if (staff || (req.session && req.session.student)) {
+    return res.status(403).render('accessDenied', { collegeName: COLLEGE_NAME, backUrl: staff ? '/teacher-dashboard' : '/dashboard' });
   }
-  next();
+  return res.redirect('/admin-login');
 }
 
 app.get('/admin-dashboard', requireAdmin, (req, res) => {
