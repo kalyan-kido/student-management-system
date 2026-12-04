@@ -811,6 +811,9 @@ app.get('/dashboard', (req, res) => {
   });
 });
 // ---------- Start server ----------
+// Create the base structure and the first admin on an empty database (does nothing if they already exist).
+try { require('./lib/bootstrap')(db); } catch (e) { console.error('[bootstrap] failed:', e.message); }
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
