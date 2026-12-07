@@ -4,7 +4,9 @@ A web portal for a college. Students, faculty, section in-charges and an adminis
 
 ## Live demo
 
-The link will be added here after deployment. The demo runs on a free host: it sleeps when idle (the first visit can take about a minute) and its data is rebuilt from scratch whenever it restarts. Do not enter real personal data.
+**Live site:** https://avanthi-sms.onrender.com/
+
+The demo runs on a free host: it sleeps when idle (the first visit can take about a minute) and its data is rebuilt from scratch whenever it restarts. Do not enter real personal data.
 
 ## What works today
 
