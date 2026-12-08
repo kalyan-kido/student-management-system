@@ -59,6 +59,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Security alerts: emails the owner about login attempts and blocked access, and slows down repeated failed logins.
+try { require('./lib/alerts')(app, { COLLEGE_NAME: COLLEGE_NAME }); } catch (e) { console.error('[alerts] failed to start:', e.message); }
+
 require('./adminHome')(app, {
   db: db,
   COLLEGE_NAME: COLLEGE_NAME,

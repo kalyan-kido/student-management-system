@@ -22,6 +22,7 @@ const path = require('path');
 
 function mode() {
   if (process.env.MAIL_MODE === 'console') return 'console';
+  if (process.env.BREVO_API_KEY && process.env.ALERT_EMAIL_FROM) return 'api';
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) return 'smtp';
   return 'off';
 }
@@ -38,6 +39,21 @@ async function sendMail(message) {
     console.log('Subject: ' + message.subject);
     console.log(message.text);
     console.log('-------------------------------------------------\n');
+    return;
+  }
+  if (m === 'api') {
+    const reply = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: process.env.ALERT_EMAIL_FROM_NAME || 'College Portal', email: process.env.ALERT_EMAIL_FROM },
+        to: [{ email: message.to }],
+        subject: message.subject,
+        textContent: message.text,
+        htmlContent: message.html
+      })
+    });
+    if (!reply.ok) throw new Error('Email service answered with status ' + reply.status);
     return;
   }
   if (m !== 'smtp') throw new Error('Email is not configured');
