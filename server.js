@@ -77,6 +77,8 @@ require('./manage')(app, {
 
 require('./routes-notifications')(app, { db, COLLEGE_NAME, notify, rbac });
 
+require('./routes-insights')(app, { db: db, COLLEGE_NAME: COLLEGE_NAME });
+
 require('./routes-preview')(app, {
   db: db,
   COLLEGE_NAME: COLLEGE_NAME,

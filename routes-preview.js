@@ -162,6 +162,7 @@ module.exports = function (app, deps) {
       links.push({ href: '/attendance', label: 'Attendance', hint: 'Your attendance by subject' });
       links.push({ href: '/question-papers', label: 'Question papers', hint: 'Papers published by the college' });
       links.push({ href: '/fees', label: 'Fees', hint: 'Your fee records' });
+      links.push({ href: '/insights', label: 'My insights', hint: 'Marks trend, forecast and target calculator' });
     } else {
       links.push({ href: '/teacher/attendance', label: 'Attendance', hint: 'Mark attendance for your classes' });
       if (t.role === 'incharge') links.push({ href: '/incharge', label: 'In-charge portal', hint: 'Your section at a glance' });
