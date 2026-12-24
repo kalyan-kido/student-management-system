@@ -1,0 +1,183 @@
+<% const isAdmin = layout === 'admin'; %>
+<% if (isAdmin) { %>
+<%- include('partials/erp-head') %>
+<% } else { %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= pageTitle %> &middot; <%= collegeName %></title>
+<link rel="icon" href="/images/college-crest.png">
+<style>
+  body.at-plain{margin:0;min-height:100vh;background:#14100D;font-family:'Segoe UI',Arial,sans-serif;color:#1B1614;padding:24px 16px}
+  .at-shell{max-width:920px;margin:0 auto;background:#FDF8F0;border-radius:12px;border-top:4px solid #BF0716;padding:28px}
+  .at-back{display:inline-block;margin-bottom:14px;color:#BF0716;text-decoration:none;font-size:13px;font-weight:600}
+</style>
+</head>
+<body class="at-plain">
+<div class="at-shell">
+<a class="at-back" href="<%= backUrl %>">&larr; <%= backLabel %></a>
+<% } %>
+<style>
+  .at{--at-line:rgba(127,127,127,.3);--at-soft:rgba(127,127,127,.08)}
+  .at h1{margin:0 0 4px;font-size:26px}
+  .at h2{margin:0 0 12px;font-size:16px}
+  .at-sub{margin:0 0 14px;opacity:.75;font-size:14px}
+  .at-note{border:1px dashed var(--at-line);background:var(--at-soft);border-radius:8px;padding:10px 14px;font-size:13px}
+  .at-ok{background:#E7F5E9;color:#1B5E20;border-radius:8px;padding:10px 14px;font-size:14px}
+  .at-err{background:#FDECEA;color:#8E0510;border-radius:8px;padding:10px 14px;font-size:14px}
+  .at-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .at-stat{border:1px solid var(--at-line);background:var(--at-soft);border-radius:10px;padding:12px 14px}
+  .at-stat b{display:block;font-size:22px}
+  .at-stat span{font-size:12px;opacity:.7}
+  .at-panel{border:1px solid var(--at-line);border-radius:10px;padding:16px;margin:0 0 16px;overflow-x:auto}
+  .at table{width:100%;border-collapse:collapse;font-size:13px}
+  .at th,.at td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--at-line);vertical-align:top}
+  .at th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;opacity:.7}
+  .at-bar{height:6px;background:var(--at-line);border-radius:3px;overflow:hidden;margin-top:5px;min-width:80px}
+  .at-bar span{display:block;height:100%;background:#BF0716}
+  .at-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .at label{display:block;font-size:12px;opacity:.8;margin-bottom:4px}
+  .at select,.at input[type=date]{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--at-line);border-radius:6px;background:transparent;color:inherit;font:inherit}
+  .at button,.at .at-btn{display:inline-block;margin-top:12px;padding:10px 18px;border:0;border-radius:6px;background:#BF0716;color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  .at button.at-light{background:transparent;color:inherit;border:1px solid var(--at-line);margin:0 6px 10px 0;padding:7px 12px;font-weight:500}
+</style>
+<div class="at">
+  <h1><%= pageTitle %></h1>
+  <p class="at-sub"><%= pageSub %></p>
+  <% if (notice) { %><p class="at-ok"><%= notice %></p><% } %>
+  <% if (error) { %><p class="at-err"><%= error %></p><% } %>
+
+  <% if (mode === 'student') { %>
+    <% if (!rows.length) { %>
+      <p class="at-note">No attendance has been recorded for you yet.</p>
+    <% } else { %>
+      <div class="at-stats">
+        <div class="at-stat"><b><%= overall.pct.toFixed(1) %>%</b><span>Overall attendance</span></div>
+        <div class="at-stat"><b><%= overall.held %></b><span>Classes held</span></div>
+        <div class="at-stat"><b><%= overall.present %></b><span>Present</span></div>
+        <div class="at-stat"><b><%= overall.held - overall.present %></b><span>Absent</span></div>
+      </div>
+      <% if (!overall.ok) { %><p class="at-err">Your overall attendance is below <%= min %>%. Please speak to your in-charge.</p><% } %>
+      <div class="at-panel">
+        <h2>By subject</h2>
+        <table>
+          <thead><tr><th>Subject</th><th>Held</th><th>Present</th><th>Percentage</th><th>What it means</th></tr></thead>
+          <tbody>
+            <% rows.forEach(function (r) { %>
+              <tr>
+                <td><%= r.subject_name %></td>
+                <td><%= r.held %></td>
+                <td><%= r.present %></td>
+                <td><%= r.pct.toFixed(1) %>%<div class="at-bar"><span style="width:<%= Math.max(0, Math.min(100, Math.round(r.pct))) %>%"></span></div></td>
+                <td><% if (r.ok) { %>You can miss at most <%= r.canMiss %> more class<%= r.canMiss === 1 ? '' : 'es' %> and stay at <%= min %>% or above.<% } else { %>Attend the next <%= r.need %> class<%= r.need === 1 ? '' : 'es' %> in a row to reach <%= min %>%.<% } %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="at-panel">
+        <h2>Recent records</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Status</th></tr></thead>
+          <tbody>
+            <% recent.forEach(function (r) { %>
+              <tr><td><%= r.date %></td><td><%= r.subject_name %></td><td><%= r.status === 'present' ? 'Present' : 'Absent' %></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+
+  <% } else if (mode === 'admin') { %>
+    <div class="at-stats">
+      <div class="at-stat"><b><%= dayPresent %></b><span>Present today (<%= today %>)</span></div>
+      <div class="at-stat"><b><%= dayAbsent %></b><span>Absent today</span></div>
+      <div class="at-stat"><b><%= overall.held ? overall.pct.toFixed(1) + '%' : '-' %></b><span>Overall attendance</span></div>
+      <div class="at-stat"><b><%= low %></b><span>Students below <%= min %>%</span></div>
+    </div>
+    <p><a class="at-btn" href="/admin/attendance.csv">Download student summary (CSV)</a></p>
+    <div class="at-panel">
+      <h2>Section-wise attendance</h2>
+      <table>
+        <thead><tr><th>Branch</th><th>Year</th><th>Section</th><th>Records</th><th>Present</th><th>Percentage</th></tr></thead>
+        <tbody>
+          <% if (!sections.length) { %>
+            <tr><td colspan="6">No attendance has been recorded yet.</td></tr>
+          <% } else { sections.forEach(function (s) { %>
+            <tr><td><%= s.branch %></td><td><%= s.year %></td><td><%= s.section %></td><td><%= s.held %></td><td><%= s.present %></td><td><%= s.pct.toFixed(1) %>%</td></tr>
+          <% }) } %>
+        </tbody>
+      </table>
+    </div>
+
+  <% } else { %>
+    <% if (!assigned.length) { %>
+      <p class="at-note">You are not assigned to any class yet. Please ask the administrator.</p>
+    <% } else { %>
+      <form method="GET" action="/teacher/attendance" class="at-panel">
+        <div class="at-fields">
+          <div>
+            <label for="cls">Class and subject</label>
+            <select id="cls" name="class" required>
+              <option value="">Choose...</option>
+              <% assigned.forEach(function (a) { const v = a.section_id + ':' + a.subject_id; %>
+                <option value="<%= v %>" <%= v === selected ? 'selected' : '' %>><%= a.branch_code %>, year <%= a.year %>, section <%= a.section_name %> - <%= a.subject_name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label for="dt">Date</label>
+            <input id="dt" type="date" name="date" value="<%= date %>" min="<%= minDate %>" max="<%= today %>" required>
+          </div>
+        </div>
+        <button type="submit">Load students</button>
+      </form>
+      <% if (roster) { %>
+        <form method="POST" action="/teacher/attendance" class="at-panel" id="markForm">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="class" value="<%= selected %>">
+          <input type="hidden" name="date" value="<%= date %>">
+          <h2><%= classLabel %> on <%= date %></h2>
+          <% if (!roster.length) { %>
+            <p class="at-note">There are no active students in this section.</p>
+          <% } else { %>
+            <button type="button" class="at-light" data-all="present">Mark all present</button>
+            <button type="button" class="at-light" data-all="absent">Mark all absent</button>
+            <table>
+              <thead><tr><th>Roll number</th><th>Student</th><th>Present</th><th>Absent</th><th>Attendance so far</th></tr></thead>
+              <tbody>
+                <% roster.forEach(function (r) { %>
+                  <tr>
+                    <td><%= r.id %></td>
+                    <td><%= r.name %></td>
+                    <td><input type="radio" name="st_<%= r.id %>" value="present" aria-label="Present: <%= r.name %>" <%= r.status === 'absent' ? '' : 'checked' %>></td>
+                    <td><input type="radio" name="st_<%= r.id %>" value="absent" aria-label="Absent: <%= r.name %>" <%= r.status === 'absent' ? 'checked' : '' %>></td>
+                    <td><%= r.pct === null ? '-' : r.pct.toFixed(1) + '% (' + r.present + '/' + r.held + ')' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+            <button type="submit">Save attendance</button>
+          <% } %>
+        </form>
+      <% } %>
+    <% } %>
+  <% } %>
+</div>
+<script>
+  document.querySelectorAll('[data-all]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-all');
+      document.querySelectorAll('#markForm input[type=radio][value="' + v + '"]').forEach(function (r) { r.checked = true; });
+    });
+  });
+</script>
+<% if (isAdmin) { %>
+<%- include('partials/erp-foot') %>
+<% } else { %>
+</div>
+</body>
+</html>
+<% } %>
