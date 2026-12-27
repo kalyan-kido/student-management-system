@@ -168,6 +168,7 @@ module.exports = function (app, deps) {
       if (t.role === 'incharge') links.push({ href: '/incharge', label: 'In-charge portal', hint: 'Your section at a glance' });
       if (t.role === 'incharge') links.push({ href: '/risk', label: 'Risk insights', hint: 'Students who may need support' });
     }
+    links.push({ href: '/assistant', label: 'Assistant', hint: 'Ask about your timetable, marks, attendance and more' });
     page(req, res, 'plain', 'modules', 'More modules', 'Planned features of the portal.', {
       panels: [{ title: 'Available previews', kind: 'links', links: links }]
     });

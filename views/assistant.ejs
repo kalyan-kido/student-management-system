@@ -1,0 +1,103 @@
+<% const isAdmin = layout === 'admin'; %>
+<% if (isAdmin) { %>
+<%- include('partials/erp-head') %>
+<% } else { %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= pageTitle %> &middot; <%= collegeName %></title>
+<link rel="icon" href="/images/college-crest.png">
+<style>
+  body.as-plain{margin:0;min-height:100vh;background:#14100D;font-family:'Segoe UI',Arial,sans-serif;color:#1B1614;padding:24px 16px}
+  .as-shell{max-width:820px;margin:0 auto;background:#FDF8F0;border-radius:12px;border-top:4px solid #BF0716;padding:28px}
+  .as-back{display:inline-block;margin-bottom:14px;color:#BF0716;text-decoration:none;font-size:13px;font-weight:600}
+</style>
+</head>
+<body class="as-plain">
+<div class="as-shell">
+<a class="as-back" href="<%= backUrl %>">&larr; <%= backLabel %></a>
+<% } %>
+<style>
+  .as{--as-line:rgba(127,127,127,.3);--as-soft:rgba(127,127,127,.08)}
+  .as h1{margin:0 0 4px;font-size:26px}
+  .as-sub{margin:0 0 12px;opacity:.75;font-size:14px}
+  .as-note{border:1px dashed var(--as-line);background:var(--as-soft);border-radius:8px;padding:10px 14px;font-size:13px;margin:0 0 14px}
+  .as-log{border:1px solid var(--as-line);border-radius:10px;padding:14px;min-height:220px;max-height:420px;overflow-y:auto;margin:0 0 12px}
+  .as-msg{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;max-width:92%}
+  .as-me{background:#BF0716;color:#fff;margin-left:auto;width:fit-content}
+  .as-bot{background:var(--as-soft);border:1px solid var(--as-line);width:fit-content}
+  .as-chips{margin:0 0 12px}
+  .as-chips button{margin:0 6px 6px 0;padding:6px 12px;border:1px solid var(--as-line);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+  .as-chips button:hover{background:var(--as-soft)}
+  .as form{display:flex;gap:8px}
+  .as input[type=text]{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--as-line);border-radius:8px;background:transparent;color:inherit;font:inherit}
+  .as form button{padding:10px 18px;border:0;border-radius:8px;background:#BF0716;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  .as form button[disabled]{opacity:.5;cursor:wait}
+</style>
+<div class="as">
+  <h1><%= pageTitle %></h1>
+  <p class="as-sub"><%= pageSub %></p>
+  <p class="as-note">Version 1 answers from fixed, read-only lookups chosen by keyword rules. It is not an AI model yet, it cannot change any data, and nothing you type leaves this server.</p>
+  <% if (!enabled) { %>
+    <p class="as-note">The assistant is switched off.</p>
+  <% } else { %>
+    <div class="as-log" id="log" role="log" aria-live="polite"></div>
+    <div class="as-chips">
+      <% suggestions.forEach(function (s) { %><button type="button" data-q="<%= s %>"><%= s %></button><% }) %>
+    </div>
+    <form id="askForm" autocomplete="off">
+      <input type="text" id="q" maxlength="<%= maxLength %>" placeholder="Ask a question..." aria-label="Your question" required>
+      <button type="submit" id="send">Ask</button>
+    </form>
+  <% } %>
+</div>
+<% if (enabled) { %>
+<script>
+  (function () {
+    var token = '<%= csrf %>';
+    var log = document.getElementById('log');
+    var form = document.getElementById('askForm');
+    var box = document.getElementById('q');
+    var send = document.getElementById('send');
+    function add(kind, text) {
+      var d = document.createElement('div');
+      d.className = 'as-msg ' + (kind === 'me' ? 'as-me' : 'as-bot');
+      d.textContent = text;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    }
+    function ask(text) {
+      text = String(text || '').trim();
+      if (!text) return;
+      add('me', text);
+      box.value = '';
+      send.disabled = true;
+      fetch('/assistant/ask', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': token },
+        body: JSON.stringify({ text: text })
+      }).then(function (r) {
+        return r.json().then(function (j) { return { status: r.status, body: j }; });
+      }).then(function (res) {
+        add('bot', res.body.answer || res.body.error || 'Something went wrong.');
+      }).catch(function () {
+        add('bot', 'I could not reach the server. Please try again.');
+      }).then(function () { send.disabled = false; box.focus(); });
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); ask(box.value); });
+    document.querySelectorAll('.as-chips button').forEach(function (b) {
+      b.addEventListener('click', function () { ask(b.getAttribute('data-q')); });
+    });
+    add('bot', 'Hello! Ask me about your own records, or tap a suggestion below. Type "help" to see what I can do.');
+  })();
+</script>
+<% } %>
+<% if (isAdmin) { %>
+<%- include('partials/erp-foot') %>
+<% } else { %>
+</div>
+</body>
+</html>
+<% } %>
