@@ -85,6 +85,8 @@ require('./routes-attendance')(app, {
   requireAdmin: (req, res, next) => requireAdmin(req, res, next)
 });
 
+require('./routes-risk')(app, { db: db, COLLEGE_NAME: COLLEGE_NAME });
+
 require('./routes-preview')(app, {
   db: db,
   COLLEGE_NAME: COLLEGE_NAME,

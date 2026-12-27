@@ -1,0 +1,75 @@
+{
+  "name": "student-risk-logistic-regression",
+  "version": 1,
+  "note": "Trained on SYNTHETIC data for demonstration. Not validated on real students.",
+  "trained_at": "2026-12-25T02:07:15+00:00",
+  "sklearn_version": "1.10.0",
+  "features": [
+    "avg_marks_pct",
+    "marks_trend_pp",
+    "attendance_pct",
+    "failed_subjects"
+  ],
+  "labels": {
+    "avg_marks_pct": "Average marks",
+    "marks_trend_pp": "Marks trend",
+    "attendance_pct": "Attendance",
+    "failed_subjects": "Failed subjects"
+  },
+  "mean": [
+    61.42289777777784,
+    -0.010271111111111113,
+    77.88336444444447,
+    0.5057777777777778
+  ],
+  "scale": [
+    14.901573851353035,
+    3.630525492090776,
+    11.605993946255259,
+    0.9471418734250026
+  ],
+  "coef": [
+    -1.5018965694739739,
+    -0.22084537976882762,
+    -1.2408118204507605,
+    0.1966377174870932
+  ],
+  "intercept": -1.0319651038607103,
+  "levels": {
+    "medium": 0.35,
+    "high": 0.65
+  },
+  "metrics": {
+    "model": {
+      "accuracy": 0.7946666666666666,
+      "precision": 0.5303030303030303,
+      "recall": 0.8235294117647058,
+      "f1": 0.6451612903225806,
+      "true_positive": 140,
+      "false_positive": 124,
+      "false_negative": 30,
+      "true_negative": 456,
+      "roc_auc": 0.893184584178499
+    },
+    "rule_baseline": {
+      "accuracy": 0.6946666666666667,
+      "precision": 0.418732782369146,
+      "recall": 0.8941176470588236,
+      "f1": 0.5703564727954972,
+      "true_positive": 152,
+      "false_positive": 211,
+      "false_negative": 18,
+      "true_negative": 369
+    },
+    "majority_baseline": {
+      "accuracy": 0.7733333333333333,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 170,
+      "true_negative": 580
+    }
+  }
+}

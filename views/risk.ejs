@@ -1,0 +1,117 @@
+<% const isAdmin = layout === 'admin'; %>
+<% if (isAdmin) { %>
+<%- include('partials/erp-head') %>
+<% } else { %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= pageTitle %> &middot; <%= collegeName %></title>
+<link rel="icon" href="/images/college-crest.png">
+<style>
+  body.rk-plain{margin:0;min-height:100vh;background:#14100D;font-family:'Segoe UI',Arial,sans-serif;color:#1B1614;padding:24px 16px}
+  .rk-shell{max-width:1040px;margin:0 auto;background:#FDF8F0;border-radius:12px;border-top:4px solid #BF0716;padding:28px}
+  .rk-back{display:inline-block;margin-bottom:14px;color:#BF0716;text-decoration:none;font-size:13px;font-weight:600}
+</style>
+</head>
+<body class="rk-plain">
+<div class="rk-shell">
+<a class="rk-back" href="<%= backUrl %>">&larr; <%= backLabel %></a>
+<% } %>
+<style>
+  .rk{--rk-line:rgba(127,127,127,.3);--rk-soft:rgba(127,127,127,.08)}
+  .rk h1{margin:0 0 4px;font-size:26px}
+  .rk h2{margin:0 0 12px;font-size:16px}
+  .rk-sub{margin:0 0 14px;opacity:.75;font-size:14px}
+  .rk-warn{background:#FFF4D6;color:#5C4300;border:1px solid #E8C766;border-radius:8px;padding:10px 14px;font-size:13px;margin:0 0 14px}
+  .rk-note{border:1px dashed var(--rk-line);background:var(--rk-soft);border-radius:8px;padding:10px 14px;font-size:13px;margin:0 0 14px}
+  .rk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:0 0 16px}
+  .rk-stat{border:1px solid var(--rk-line);background:var(--rk-soft);border-radius:10px;padding:12px 14px}
+  .rk-stat b{display:block;font-size:22px}
+  .rk-stat span{font-size:12px;opacity:.7}
+  .rk-panel{border:1px solid var(--rk-line);border-radius:10px;padding:16px;margin:0 0 16px;overflow-x:auto}
+  .rk table{width:100%;border-collapse:collapse;font-size:13px}
+  .rk th,.rk td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rk-line);vertical-align:top}
+  .rk th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;opacity:.7}
+  .rk small{opacity:.65}
+  .rk-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .rk-high{background:#FDECEA;color:#8E0510}
+  .rk-medium{background:#FFF1CC;color:#6B4A00}
+  .rk-low{background:#E7F5E9;color:#1B5E20}
+</style>
+<div class="rk">
+  <h1><%= pageTitle %></h1>
+  <p class="rk-sub"><%= pageSub %></p>
+  <p class="rk-warn"><strong>Demo model.</strong> It was trained on synthetic (made-up) data and has not been validated on real students. Treat every result as a reason to have a conversation, never as a decision.</p>
+
+  <% if (!ready) { %>
+    <p class="rk-note">The risk model file could not be loaded, so no scores can be shown.</p>
+  <% } else { %>
+    <div class="rk-stats">
+      <div class="rk-stat"><b><%= total %></b><span>Active students in view</span></div>
+      <div class="rk-stat"><b><%= counts.high %></b><span>High</span></div>
+      <div class="rk-stat"><b><%= counts.medium %></b><span>Medium</span></div>
+      <div class="rk-stat"><b><%= counts.low %></b><span>Low</span></div>
+      <div class="rk-stat"><b><%= unscoredTotal %></b><span>Not enough data</span></div>
+    </div>
+
+    <p class="rk-note">
+      How it works: a small logistic regression looks at average marks, the marks trend, attendance and failed subjects (a mark under <%= passPercent %>% counts as failed).
+      A student is scored only with at least <%= minMarks %> mark records and <%= minClasses %> attendance records.
+      <% if (info && info.metrics && info.metrics.model) { %>
+        On its synthetic test data it reached AUC <%= info.metrics.model.roc_auc.toFixed(2) %>, precision <%= info.metrics.model.precision.toFixed(2) %> and recall <%= info.metrics.model.recall.toFixed(2) %>, so expect false alarms.
+      <% } %>
+    </p>
+
+    <div class="rk-panel">
+      <h2>Students by risk</h2>
+      <table>
+        <thead><tr><th>Student</th><th>Class</th><th>Avg marks</th><th>Trend</th><th>Attendance</th><th>Failed</th><th>Risk</th><th>Main reasons</th></tr></thead>
+        <tbody>
+          <% if (!scored.length) { %>
+            <tr><td colspan="8">No student has enough marks and attendance records to be scored yet.</td></tr>
+          <% } else { scored.forEach(function (r) { %>
+            <tr>
+              <td><%= r.name %><br><small><%= r.id %></small></td>
+              <td><%= r.branch %> / year <%= r.year %> / <%= r.section %></td>
+              <td><%= r.avg.toFixed(0) %>%</td>
+              <td><%= r.trendKnown ? ((r.trend >= 0 ? '+' : '') + r.trend.toFixed(1)) : 'n/a' %></td>
+              <td><%= r.att.toFixed(0) %>%</td>
+              <td><%= r.failed %></td>
+              <td><span class="rk-badge rk-<%= r.level.toLowerCase() %>"><%= r.level %></span> <%= Math.round(r.p * 100) %>%</td>
+              <td><%= r.reasons.length ? r.reasons.join('; ') : 'No strong warning signs' %></td>
+            </tr>
+          <% }) } %>
+        </tbody>
+      </table>
+      <% if (hidden > 0) { %><p class="rk-sub">Showing the <%= scored.length %> highest-risk students. <%= hidden %> more are not shown.</p><% } %>
+    </div>
+
+    <% if (unscoredTotal > 0) { %>
+      <div class="rk-panel">
+        <h2>Not scored yet</h2>
+        <table>
+          <thead><tr><th>Student</th><th>Class</th><th>What is missing</th></tr></thead>
+          <tbody>
+            <% unscored.forEach(function (r) { %>
+              <tr>
+                <td><%= r.name %><br><small><%= r.id %></small></td>
+                <td><%= r.branch %> / year <%= r.year %> / <%= r.section %></td>
+                <td><%= r.why %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% if (unscoredTotal > unscored.length) { %><p class="rk-sub">Showing the first <%= unscored.length %> of <%= unscoredTotal %>.</p><% } %>
+      </div>
+    <% } %>
+  <% } %>
+</div>
+<% if (isAdmin) { %>
+<%- include('partials/erp-foot') %>
+<% } else { %>
+</div>
+</body>
+</html>
+<% } %>

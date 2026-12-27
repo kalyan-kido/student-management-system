@@ -24,3 +24,7 @@ make-signatures.ps1
 
 *.enc
 seed.js
+ml/.venv/
+ml/synthetic_students.csv
+__pycache__/
+*.pyc
